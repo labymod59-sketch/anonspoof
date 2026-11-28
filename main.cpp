@@ -9,8 +9,17 @@
 #include <fstream>
 #include <map>
 #include <cstdlib>
+#include <ctime>
 
 #pragma comment(lib, "advapi32.lib")
+
+// Фикс для Volume Serial (отсутствует в стандартном winioctl.h)
+#ifndef FSCTL_GET_VOLUME_SERIAL_NUMBER
+#define FSCTL_GET_VOLUME_SERIAL_NUMBER CTL_CODE(IOCTL_VOLUME_BASE, 0x0005, METHOD_BUFFERED, FILE_ANY_ACCESS)
+#endif
+#ifndef FSCTL_SET_VOLUME_SERIAL_NUMBER
+#define FSCTL_SET_VOLUME_SERIAL_NUMBER CTL_CODE(IOCTL_VOLUME_BASE, 0x0007, METHOD_BUFFERED, FILE_WRITE_ACCESS)
+#endif
 
 // --- УТИЛИТЫ ---
 std::string GenerateRandomHex(size_t length) {
@@ -21,10 +30,6 @@ std::string GenerateRandomHex(size_t length) {
     std::string hex;
     for (size_t i = 0; i < length; ++i) hex += hex_chars[dis(gen)];
     return hex;
-}
-
-std::string GenerateGUID() {
-    return "{" + GenerateRandomHex(8) + "-" + GenerateRandomHex(4) + "-" + GenerateRandomHex(4) + "-" + GenerateRandomHex(4) + "-" + GenerateRandomHex(12) + "}";
 }
 
 std::string ReadRegString(HKEY hKeyRoot, const std::string& subKey, const std::string& valueName) {
@@ -104,7 +109,10 @@ void SpoofProductID() {
 
 void SpoofVolumeSerial() {
     HANDLE hDevice = CreateFileW(L"\\\\.\\C:", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
-    if (hDevice == INVALID_HANDLE_VALUE) return;
+    if (hDevice == INVALID_HANDLE_VALUE) {
+        std::cout << "[-] Volume Serial: Failed (Run as Admin?)\n";
+        return;
+    }
 
     DWORD bytesReturned;
     DWORD currentSerial = 0;
