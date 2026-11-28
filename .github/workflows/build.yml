@@ -1,0 +1,21 @@
+name: Build HWID Spoofer
+on: [push]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Setup MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+        
+      - name: Compile Spoofer
+        shell: cmd
+        run: |
+          cl.exe /EHsc /MT /O2 main.cpp /Fe:Spoofer.exe /link user32.lib advapi32.lib shell32.lib
+
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: compiled-spoofer
+          path: Spoofer.exe
